@@ -1,4 +1,4 @@
-# CodeSync
+# CodePair
 
 A real-time multiplayer coding platform. Multiple people can edit the same files simultaneously, see each other's cursors, run code, and chat — all in the browser.
 
