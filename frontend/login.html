@@ -1,0 +1,284 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>CodeSync — Sign in</title>
+  <link rel="stylesheet" href="style.css" />
+  <style>
+    body {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      min-height: 100vh;
+      overflow: hidden;
+    }
+
+    /* Subtle background grid */
+    body::before {
+      content: '';
+      position: fixed; inset: 0;
+      background-image:
+        linear-gradient(rgba(255,255,255,0.02) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(255,255,255,0.02) 1px, transparent 1px);
+      background-size: 40px 40px;
+      pointer-events: none;
+    }
+
+    /* Glow behind card */
+    body::after {
+      content: '';
+      position: fixed;
+      width: 500px; height: 500px;
+      background: radial-gradient(circle, rgba(0,229,160,0.06) 0%, transparent 70%);
+      top: 50%; left: 50%;
+      transform: translate(-50%, -50%);
+      pointer-events: none;
+    }
+
+    .auth-wrapper {
+      width: 400px;
+      position: relative;
+      z-index: 1;
+      animation: fadeUp 0.4s ease;
+    }
+
+    .auth-card {
+      background: var(--bg1);
+      border: 0.5px solid var(--border2);
+      border-radius: 18px;
+      padding: 40px;
+    }
+
+    .auth-header {
+      margin-bottom: 32px;
+    }
+    .auth-logo { margin-bottom: 24px; }
+    .auth-logo .logo-text { font-size: 18px; }
+
+    .auth-heading {
+      font-size: 22px;
+      font-weight: 800;
+      letter-spacing: -0.4px;
+      margin-bottom: 6px;
+    }
+    .auth-sub {
+      font-size: 13px;
+      color: var(--text2);
+      line-height: 1.5;
+    }
+
+    /* Tab switcher */
+    .auth-tabs {
+      display: flex;
+      gap: 4px;
+      background: var(--bg2);
+      border-radius: 10px;
+      padding: 3px;
+      margin-bottom: 28px;
+    }
+    .auth-tab {
+      flex: 1;
+      text-align: center;
+      padding: 9px;
+      border-radius: 8px;
+      font-size: 13px;
+      font-weight: 600;
+      cursor: pointer;
+      color: var(--text2);
+      transition: all 0.15s;
+      user-select: none;
+    }
+    .auth-tab.active {
+      background: var(--bg4);
+      color: var(--text1);
+      box-shadow: 0 1px 4px rgba(0,0,0,0.3);
+    }
+
+    .auth-divider {
+      height: 0.5px;
+      background: var(--border);
+      margin: 20px 0;
+    }
+
+    .auth-footer {
+      margin-top: 20px;
+      text-align: center;
+      font-size: 12px;
+      color: var(--text3);
+    }
+    .auth-footer a {
+      color: var(--green);
+      text-decoration: none;
+      font-weight: 600;
+    }
+    .auth-footer a:hover { text-decoration: underline; }
+
+    .forgot-link {
+      font-size: 11px;
+      color: var(--text3);
+      cursor: pointer;
+      float: right;
+      margin-bottom: 6px;
+    }
+    .forgot-link:hover { color: var(--text2); }
+
+    /* Keyboard hint */
+    .kbd-hint {
+      font-size: 11px;
+      color: var(--text3);
+      text-align: center;
+      margin-top: 14px;
+      font-family: var(--mono);
+    }
+    .kbd {
+      display: inline-block;
+      background: var(--bg3);
+      border: 0.5px solid var(--border2);
+      border-radius: 4px;
+      padding: 1px 5px;
+      font-size: 10px;
+    }
+  </style>
+</head>
+<body>
+
+<div class="auth-wrapper">
+  <div class="auth-card">
+    <div class="auth-header">
+      <div class="auth-logo">
+        <a class="logo" href="#">
+          <span class="logo-dot"></span>
+          <span class="logo-text">CodeSync</span>
+        </a>
+      </div>
+      <div class="auth-heading" id="auth-heading">Welcome back</div>
+      <div class="auth-sub" id="auth-sub">Sign in to your rooms and get coding.</div>
+    </div>
+
+    <div class="auth-tabs">
+      <div class="auth-tab active" onclick="switchTab('login')" id="tab-login">Sign in</div>
+      <div class="auth-tab" onclick="switchTab('register')" id="tab-register">Create account</div>
+    </div>
+
+    <form onsubmit="return false">
+      <div class="field">
+        <label class="field-label" for="input-username">Username</label>
+        <input
+          class="field-input"
+          id="input-username"
+          type="text"
+          placeholder="your_username"
+          autocomplete="username"
+          autofocus
+        />
+      </div>
+
+      <div class="field">
+        <div style="display:flex;align-items:center;justify-content:space-between;">
+          <label class="field-label" for="input-password">Password</label>
+        </div>
+        <input
+          class="field-input"
+          id="input-password"
+          type="password"
+          placeholder="at least 4 characters"
+          autocomplete="current-password"
+        />
+        <div class="field-error" id="auth-error"></div>
+      </div>
+
+      <button class="btn btn-primary" id="submit-btn" onclick="submitAuth()" style="width:100%;padding:13px;font-size:14px;">
+        Sign in
+      </button>
+    </form>
+
+    <div class="kbd-hint" style="margin-top:14px;">
+      Press <span class="kbd">Enter</span> to submit
+    </div>
+  </div>
+</div>
+
+<div class="toast-container" id="toast-container"></div>
+
+<script>
+  const API = 'http://localhost:5000';
+  let mode = 'login';
+
+  function switchTab(newMode) {
+    mode = newMode;
+    document.getElementById('tab-login').classList.toggle('active', mode === 'login');
+    document.getElementById('tab-register').classList.toggle('active', mode === 'register');
+
+    if (mode === 'login') {
+      document.getElementById('auth-heading').textContent = 'Welcome back';
+      document.getElementById('auth-sub').textContent = 'Sign in to your rooms and get coding.';
+      document.getElementById('submit-btn').textContent = 'Sign in';
+      document.getElementById('input-password').placeholder = 'your password';
+    } else {
+      document.getElementById('auth-heading').textContent = 'Create an account';
+      document.getElementById('auth-sub').textContent = 'Pick a username and you\'re in.';
+      document.getElementById('submit-btn').textContent = 'Create account';
+      document.getElementById('input-password').placeholder = 'at least 4 characters';
+    }
+
+    clearError();
+  }
+
+  async function submitAuth() {
+    const username = document.getElementById('input-username').value.trim();
+    const password = document.getElementById('input-password').value;
+
+    if (!username || !password) {
+      showError('Please fill in both fields.');
+      return;
+    }
+
+    const btn = document.getElementById('submit-btn');
+    btn.textContent = 'Just a sec…';
+    btn.disabled = true;
+
+    const endpoint = mode === 'login' ? '/auth/login' : '/auth/register';
+
+    try {
+      const res  = await fetch(API + endpoint, {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username, password }),
+      });
+      const data = await res.json();
+
+      if (!res.ok) {
+        showError(data.error || 'Something went wrong.');
+        btn.textContent = mode === 'login' ? 'Sign in' : 'Create account';
+        btn.disabled = false;
+        return;
+      }
+
+      // Store token and redirect
+      sessionStorage.setItem('cs_token', data.token);
+      sessionStorage.setItem('cs_username', data.username);
+      window.location.href = 'dashboard.html';
+
+    } catch {
+      showError('Can\'t reach the server. Is the backend running?');
+      btn.textContent = mode === 'login' ? 'Sign in' : 'Create account';
+      btn.disabled = false;
+    }
+  }
+
+  function showError(msg) {
+    document.getElementById('auth-error').textContent = msg;
+  }
+
+  function clearError() {
+    document.getElementById('auth-error').textContent = '';
+  }
+
+  // Enter key submits
+  document.addEventListener('keydown', (e) => {
+    if (e.key === 'Enter') submitAuth();
+  });
+</script>
+</body>
+</html>
